@@ -90,17 +90,18 @@
 <div id="viewSetup" class="card center" hidden>
   <h1>Dossier des audios</h1>
   <p class="hint" style="margin-top:0">Choisissez le dossier partagé où seront enregistrés les audios et les transcriptions
-  (de préférence un sous-dossier dédié du NAS, pas la racine d'un lecteur).<br>
-  Dossier conseillé à copier-coller dans le champ "en haut" de la fenêtre qui va s'ouvrir: <strong><code>\\hmn-cifs-hnas.wprod.ds.aphp.fr\shares\NEUROLOGIE\HMN\NEUROPC5\DOSSIERS\x AMA\test_vocal</code></strong><br>
-  Le navigateur mémorise ce choix sur ce poste, mais peut redemander l'autorisation à chaque session.</p>
-  
-  <div class="row">
+    (de préférence un sous-dossier dédié du NAS, pas la racine d'un lecteur).<br>
+    Le navigateur mémorise ce choix sur ce poste, mais peut redemander l'autorisation à chaque session.</p>
+  <div class="row" style="margin-top:10px">
     <button id="btnPick" class="primary">Choisir le dossier…</button>
+    <button id="btnCopyDefaultPath" type="button">Copier le chemin conseillé (à coller dans la fenetre)</button>
     <button id="btnRegrant" hidden>Réautoriser l'accès</button>
   </div>
   <div id="setupMsg" class="status"></div>
 </div>
 
+
+  
 <!-- ======================= APPLICATION ======================= -->
 <div id="viewApp" hidden>
   <header class="top">
@@ -270,7 +271,7 @@ const CONFIG = {
   PROFILE_KEY_COLUMN: 'id',
   PROFILE_ABBR_COLUMN: 'initiales', // Pour harmoniser avec vos initiales de planning
 
-
+  DEFAULT_NAS_PATH: '\\\\hmn-cifs-hnas.wprod.ds.aphp.fr\\shares\\NEUROLOGIE\\HMN\\NEUROPC5\\DOSSIERS\\x AMA\\test_vocal', 
   // Réservation d'un audio pendant sa transcription (évite que deux postes fassent le même travail).
   CLAIM_STALE_MS: 10 * 60 * 1000,      // une réservation sans signe de vie depuis ce délai est ignorée
   CLAIM_HEARTBEAT_MS: 30 * 1000,
@@ -576,7 +577,30 @@ async function writeFile(name, data) {
   const w = await fh.createWritable(); await w.write(data); await w.close(); return fh;
 }
 async function exists(name) { try { await state.dir.getFileHandle(name); return true; } catch { return false; } }
-
+  
+$('btnCopyDefaultPath').onclick = async () => {
+  const path = CONFIG.DEFAULT_NAS_PATH;
+  const msg = $('setupMsg');
+  try {
+    await navigator.clipboard.writeText(path);
+    msg.textContent = 'Chemin copié dans le presse-papiers.';
+    msg.className = 'status ok';
+  } catch {
+    const tmp = document.createElement('textarea');
+    tmp.value = path;
+    tmp.setAttribute('readonly', '');
+    tmp.style.position = 'fixed';
+    tmp.style.opacity = '0';
+    document.body.appendChild(tmp);
+    tmp.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(tmp);
+    msg.textContent = ok
+      ? 'Chemin copié dans le presse-papiers.'
+      : 'Copie automatique impossible sur ce poste.';
+    msg.className = ok ? 'status ok' : 'status warn';
+  }
+};
 /* =====================================================================
    7. ANALYSE DU DOSSIER
    ===================================================================== */
